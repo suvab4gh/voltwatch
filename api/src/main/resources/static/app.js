@@ -393,6 +393,40 @@ function readout(mode, channel, value, digits, unit, opts) {
     return box;
 }
 
+const ruleName = rule => rule.replace("_", " ");   // SENSOR_FAULT -> SENSOR FAULT
+
+function uptime(s) {
+    const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+    return h ? `${h} h ${m} min` : m ? `${m} min ${s % 60} s` : `${s} s`;
+}
+
+// ESP32 RSSI in dBm: above -60 is strong, below -80 drops packets
+const signal = rssi => rssi >= -60 ? "strong" : rssi >= -70 ? "good" : rssi >= -80 ? "weak" : "very weak";
+
+const sensorState = ok => ok === null ? "not fitted" : ok ? "✓ answering" : "✗ not answering";
+
+function renderBoard(h) {
+    const dl = document.getElementById("detail-board");
+    document.getElementById("board-age").textContent = h ? "· report " + timeAgo(h.reportedAt) : "";
+    if (!h) {
+        dl.replaceChildren(el("dt", null, "Report"), el("dd", null, "none yet (firmware sends one every 10 s)"));
+        return;
+    }
+    const rows = [
+        ["Chip", `${h.chipModel} rev ${h.chipRevision}`],
+        ["MAC", h.mac],
+        ["Wi-Fi", `${h.rssi} dBm (${signal(h.rssi)})`],
+        ["Uptime", uptime(h.uptimeS)],
+        ["Free memory", Math.round(h.freeHeap / 1024) + " kB"],
+        ["Last reset", h.resetReason, h.resetReason === "BROWNOUT" || h.resetReason === "PANIC"],
+        ["INA219 (I2C)", sensorState(h.ina219Ok), h.ina219Ok === false],
+        ["DS18B20 (OneWire)", sensorState(h.ds18b20Ok), h.ds18b20Ok === false],
+        ["Failed sends", h.sendFailures, h.sendFailures > 0]
+    ];
+    // "bad" rows get a word and a class, not only a colour
+    dl.replaceChildren(...rows.flatMap(([k, v, bad]) => [el("dt", null, k), el("dd", bad ? "bad" : null, String(v))]));
+}
+
 function stats(values) {
     if (!values.length) return [NaN, NaN, NaN];
     return [Math.min(...values), values.reduce((a, b) => a + b, 0) / values.length, Math.max(...values)];
@@ -441,11 +475,14 @@ async function loadDetail() {
         readout("POWER", "pw", last.voltage * last.currentA, 2, "W", { hold, note: "V × I" })
     );
 
+    const vStats = stats(readings.map(r => r.voltage));
     const rows = [
-        ["CH1", "Voltage (V)", stats(readings.map(r => r.voltage)), `${d.minVoltage} – ${d.maxVoltage}`],
+        ["CH1", "Voltage (V)", vStats, `${d.minVoltage} – ${d.maxVoltage}`],
         ["CH2", "Current (A)", stats(readings.map(r => r.currentA)), "–"],
         ["CH3", "Temperature (°C)", stats(readings.map(r => r.tempC)), `≤ ${d.maxTempC}`],
-        ["", "Power (W)", stats(power), "–"]
+        ["", "Power (W)", stats(power), "–"],
+        // how far the supply sagged in this window: a long or thin USB cable shows up here
+        ["", "Supply drop (V)", [NaN, NaN, vStats[2] - vStats[0]], "Vmax − Vmin"]
     ];
     document.getElementById("detail-stats").replaceChildren(...rows.map(([ch, name, [mn, avg, mx], range]) => {
         const th = el("th");
@@ -465,11 +502,13 @@ async function loadDetail() {
     ];
     document.getElementById("detail-info").replaceChildren(...info.flatMap(([k, v]) => [el("dt", null, k), el("dd", null, String(v))]));
 
+    renderBoard(d.health);
+
     const mine = alerts.filter(a => a.deviceId === d.id).slice(0, 10);
     const list = document.getElementById("detail-alerts");
     list.replaceChildren(...mine.map(a => {
         const li = el("li");
-        li.append(pill(a.status), el("span", "when", new Date(a.createdAt).toLocaleString()), el("span", "rule", a.rule), el("span", null, a.message));
+        li.append(pill(a.status), el("span", "when", new Date(a.createdAt).toLocaleString()), el("span", "rule", ruleName(a.rule)), el("span", null, a.message));
         return li;
     }));
     if (!mine.length) list.append(el("li", "hint", "No alerts for this device."));
@@ -628,7 +667,7 @@ function renderAlerts() {
     for (const a of shown) {
         const row = el("tr");
         const ruleCell = el("td");
-        ruleCell.append(el("span", "rule", a.rule));
+        ruleCell.append(el("span", "rule", ruleName(a.rule)));
         row.append(
             el("td", "time", new Date(a.createdAt).toLocaleString()),
             el("td", "device", names[a.deviceId] || "#" + a.deviceId),

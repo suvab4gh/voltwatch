@@ -625,6 +625,7 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar { background: var(--danger); }
 }
 .info dt { font-family: var(--font-mono); font-size: var(--text-xs); text-transform: uppercase; color: var(--text-muted); padding-top: 2px; }
 .info dd { margin: 0; font-family: var(--font-mono); overflow-wrap: anywhere; }
+.info dd.bad { color: var(--danger); font-weight: 600; }
 
 .alert-list { list-style: none; padding: 0; margin: 0; font-size: var(--text-sm); }
 .alert-list li {
