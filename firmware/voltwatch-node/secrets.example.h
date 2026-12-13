@@ -5,7 +5,9 @@
 #define WIFI_SSID     "your-wifi-name"
 #define WIFI_PASSWORD "your-wifi-password"
 
-// Your laptop's LAN IP (run ipconfig), not localhost: localhost on the ESP32 is the ESP32 itself
+// The server:  "https://54-66-146-199.sslip.io/api/v1"  (checked with the certificate in root_ca.h)
+// Or, for testing, your laptop's LAN IP (run ipconfig), not localhost: localhost on the ESP32 is
+// the ESP32 itself:  "http://192.168.1.10:8080/api/v1"
 #define API_URL       "http://192.168.1.10:8080/api/v1"
 #define API_KEY       "same value as VOLTWATCH_API_KEY on the server"
 

@@ -237,6 +237,30 @@ plain HTTP, no paging on `GET /alerts`.
 **Result:** 34 tests pass. Re-checked on the rebuilt Docker image: every bypass attempt answers 401,
 no console errors, no external requests. The test data volume was deleted afterwards.
 
+## Step 11 – Online on AWS, with HTTPS
+
+**What:** VoltWatch now runs on one small AWS server (t4g.micro, Ubuntu 24.04, Sydney) at
+`https://54-66-146-199.sslip.io`. Steps are in `docs/DEPLOY_EC2.md`.
+
+- **Why not Vercel:** Vercel runs short functions and static pages. VoltWatch needs a Java program
+  that is always on (the offline check runs every 30 s), a PostgreSQL database, and a fixed address
+  for the ESP32. A normal server does all three.
+- **Why Sydney and not Mumbai:** the AWS free-plan account only allows the region its project was
+  created in. Mumbai was refused by an AWS policy we cannot change. 2 s between readings makes the
+  extra distance unimportant.
+- **HTTPS with Caddy:** a third container in `docker-compose.prod.yml`. It gets a free Let's Encrypt
+  certificate for the `sslip.io` name (a free DNS name made from the IP) and renews it by itself.
+  Port 80 redirects to HTTPS; ports 8080 and 5432 are closed to the internet.
+- **ESP32 over HTTPS:** without it, the API key would cross the internet in plain text. The firmware
+  now checks the server certificate against the Let's Encrypt root in `root_ca.h` when `API_URL`
+  starts with `https://`, and still allows plain `http://` for a laptop on the same Wi-Fi.
+- **Small server tricks:** 2 GB swap and a 320 MB Java heap so Java, PostgreSQL and the build fit
+  in 1 GB of RAM; an Elastic IP so the address (and the certificate) survive a restart.
+
+**Checked:** `/actuator/health` says UP over HTTPS, the dashboard loads, `http://` redirects to
+`https://`, a POST without the key gets 401, port 8080 does not answer from outside, and the served
+certificate chain verifies against the root stored in the firmware.
+
 ---
 
 ## What is still missing (from the white paper)
@@ -247,4 +271,4 @@ no console errors, no external requests. The test data volume was deleted afterw
 4. GitHub Actions: the file is written (Step 7); it starts working once the code is pushed to GitHub
 5. ~~Documents: requirements, low-level design, diagrams~~ (done in Step 5)
 6. Measuring speed (p95 latency) so the CV number is real
-7. Deployment on AWS EC2 (optional, costs money)
+7. ~~Deployment on AWS EC2~~ (done in Step 11)

@@ -7,12 +7,14 @@
 
 #include <WiFi.h>
 #include <HTTPClient.h>
+#include <WiFiClientSecure.h>
 #include <Wire.h>
 #include <Adafruit_INA219.h>
 #include <OneWire.h>
 #include <DallasTemperature.h>
 #include <time.h>
 #include "secrets.h"
+#include "root_ca.h"
 
 // DS18B20 data pin (4.7k pull-up to 3.3 V). INA219 uses the board's default I2C pins.
 #if defined(ARDUINO_XIAO_ESP32C3) || defined(ARDUINO_XIAO_ESP32S3) || defined(ARDUINO_XIAO_ESP32C6)
@@ -104,9 +106,14 @@ void loop() {
                 ",\"tempC\":" + String(tempC, 2) +
                 ",\"recordedAt\":\"" + isoTimestamp() + "\"}";
 
+  static WiFiClientSecure tls;   // only used when API_URL starts with https://
+  tls.setCACert(ROOT_CA);        // checking the certificate needs the right time, which syncClock() set
+  String url = String(API_URL) + "/readings";
+
   HTTPClient http;
-  http.setTimeout(3000);
-  http.begin(String(API_URL) + "/readings");
+  http.setTimeout(5000);         // the HTTPS handshake to a server abroad takes about a second
+  if (url.startsWith("https://")) http.begin(tls, url);
+  else http.begin(url);          // plain http, for testing against a laptop on the same Wi-Fi
   http.addHeader("Content-Type", "application/json");
   http.addHeader("X-API-KEY", API_KEY);
   int status = http.POST(body);

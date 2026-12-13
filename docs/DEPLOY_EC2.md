@@ -1,90 +1,107 @@
 # Deploying VoltWatch on one AWS EC2 instance
 
-Goal: a public URL like `http://<public-ip>:8080` that shows the dashboard. One small Linux server,
-Docker Compose on it, the same `docker-compose.yml` as on the laptop.
+Result: `https://<ip-with-dashes>.sslip.io` shows the dashboard, with a real HTTPS certificate.
+One small Linux server runs Docker Compose with three containers: PostgreSQL, the Spring Boot api
+and Caddy (the HTTPS front door).
 
-> **Cost warning.** AWS free-tier rules change; check the current terms on the AWS website before you
-> start. Create a **budget alert** (Billing -> Budgets, e.g. 1 USD) first, and **stop the instance**
-> when you are not demoing. A stopped instance costs almost nothing; a running one is billed by the hour.
+> **Cost.** The account is on the AWS free plan (credits, no surprise bill: when the credits run
+> out the account stops unless it is upgraded). Everything below is paid from the credits:
+> a t4g.micro (about 6 USD/month), the 16 GB disk (about 2 USD/month) and the public IPv4
+> address (about 3.6 USD/month). Stop the instance when you are not demoing; the Elastic IP is
+> still billed while stopped.
 
 ## 1. Create the server
 
-1. AWS Console -> EC2 -> **Launch instance**.
-2. Name `voltwatch`, image **Ubuntu Server 24.04 LTS**, type **t3.micro** (or t2.micro).
-3. Key pair: create one, download the `.pem` file, keep it private (never commit it).
-4. Network settings -> security group with exactly two inbound rules:
-   - SSH, port 22, source **My IP** (only your laptop can log in)
-   - Custom TCP, port 8080, source `0.0.0.0/0` (anyone can open the dashboard)
+Done with the AWS CLI (`aws login --profile voltwatch` first). The same can be clicked in the
+EC2 console.
 
-   PostgreSQL (5432) is **not** opened: it lives only on the private Docker network.
-5. Storage: 15 GB gp3. Launch.
+- Region: the one the free-plan project allows (here `ap-southeast-2`, Sydney).
+- Image: Ubuntu Server 24.04 LTS, **arm64** (t4g is an ARM Graviton CPU; the Docker images used
+  here all exist for ARM).
+- Type: **t4g.micro** (2 vCPU, 1 GB RAM), 16 GB gp3 disk, IMDSv2 required.
+- Key pair: ed25519, the `.pem` file kept outside the project folder, never committed.
+- Security group `voltwatch-web`, three inbound rules:
+  - 22 (SSH) from **my IP only**
+  - 80 and 443 from anywhere (Caddy needs 80 to prove it owns the name and to redirect to HTTPS)
 
-## 2. Log in and install Docker
+  8080 and 5432 are **not** opened: the api and the database are only reachable through Caddy and
+  the private Docker network.
+- An **Elastic IP** attached, so the address (and the certificate name) survive a stop and start.
+
+User data (runs once on first boot) adds 2 GB of swap and installs Docker, because 1 GB of RAM is
+not enough for Java + PostgreSQL + a Maven build:
 
 ```bash
-ssh -i voltwatch.pem ubuntu@<public-ip>
-
-# Docker's official convenience script, then let the ubuntu user run docker without sudo
-curl -fsSL https://get.docker.com | sudo sh
-sudo usermod -aG docker ubuntu
-exit        # log out and in again so the group change applies
+#!/bin/bash
+fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+echo '/swapfile none swap sw 0 0' >> /etc/fstab
+curl -fsSL https://get.docker.com | sh
+usermod -aG docker ubuntu
 ```
 
-A micro instance has only 1 GB RAM; Java + PostgreSQL + a Maven build do not fit. Add 2 GB of swap:
+## 2. Code and secrets
 
 ```bash
-sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
-sudo mkswap /swapfile && sudo swapon /swapfile
-echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+# from the laptop: send the committed code (nothing that is git-ignored)
+git archive --format=tar HEAD | ssh -i voltwatch-ec2.pem ubuntu@<ip> 'mkdir -p voltwatch && tar -x -C voltwatch'
 ```
 
-## 3. Get the code and the secrets onto the server
+(Once the repo is on GitHub, `git clone` on the server works just as well.)
+
+On the server, create `voltwatch/.env` with random values, readable only by its owner:
 
 ```bash
-git clone https://github.com/<your-user>/voltwatch.git
 cd voltwatch
-cp .env.example .env
-nano .env        # set a strong DB_PASSWORD and a long random VOLTWATCH_API_KEY
+umask 077
+printf "DB_PASSWORD=%s\nVOLTWATCH_API_KEY=%s\nDOMAIN=<ip-with-dashes>.sslip.io\n" \
+  "$(openssl rand -hex 24)" "$(openssl rand -hex 24)" > .env
 ```
 
-Generate good values with `openssl rand -hex 24`.
+`sslip.io` is a free DNS name that points `54-66-146-199.sslip.io` to `54.66.146.199`, so no
+domain has to be bought. Caddy uses that name to get a Let's Encrypt certificate.
 
-## 4. Start it
+## 3. Start it
 
 ```bash
-docker compose up --build -d
-docker compose ps                            # db should say (healthy), api should say Up
-curl http://localhost:8080/actuator/health   # {"status":"UP"}
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.yml -f docker-compose.prod.yml ps
+curl https://<ip-with-dashes>.sslip.io/actuator/health     # {"status":"UP"}
 ```
 
-Open `http://<public-ip>:8080` in your browser.
+`docker-compose.prod.yml` only adds Caddy and a smaller Java heap; the laptop keeps using the
+plain `docker compose up`.
 
-To feed it data, run the simulator **on your laptop** pointed at the server:
+## 4. Update after a change
 
 ```bash
-python sim.py --url http://<public-ip>:8080 --key <your VOLTWATCH_API_KEY>
+# laptop
+git archive --format=tar HEAD | ssh -i voltwatch-ec2.pem ubuntu@<ip> 'tar -x -C voltwatch'
+# server
+cd voltwatch && docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 ```
 
-## 5. Update after a new push
+## 5. Things to look after
 
-```bash
-cd voltwatch && git pull && docker compose up --build -d
-```
-
-(Later option: pull the image that CI already pushed to GitHub Container Registry instead of
-building on the small server.)
+- **Backups:** `docker compose exec db pg_dump -U voltwatch voltwatch | gzip > backup.sql.gz`,
+  then copy the file to the laptop. Real readings cannot be made again.
+- **Secrets:** `.env` lives only on the server (and in a private copy on the laptop). If the API
+  key leaks, change it in `.env`, restart, and flash the new key into every ESP32.
+- **Login:** `aws login` sessions last 12 hours; run it again when the CLI says the token expired.
+- **SSH from a new network:** the security group only allows the IP it was created from. Update
+  rule 22 when your home IP changes.
+- **Updates:** `sudo apt update && sudo apt upgrade` now and then.
 
 ## 6. Stop / clean up
 
 ```bash
-docker compose down        # stops containers, keeps the database volume
-docker compose down -v     # also deletes the data
+docker compose -f docker-compose.yml -f docker-compose.prod.yml down      # keeps the data
+docker compose -f docker-compose.yml -f docker-compose.prod.yml down -v   # deletes the data
 ```
 
-Then stop (or terminate) the instance in the EC2 console.
+To stop paying completely: terminate the instance, then **release the Elastic IP** (an unattached
+Elastic IP is still billed).
 
 ## Known limits
 
-- Plain HTTP on port 8080. For anything beyond a demo, put Nginx or Caddy in front with HTTPS.
-- The public IP changes every time the instance is stopped and started (an Elastic IP fixes that,
-  but costs money while the instance is stopped).
+- One server, one database, no automatic backups or failover.
+- Readings grow by about 43,000 rows a day per device; old readings are not deleted yet.

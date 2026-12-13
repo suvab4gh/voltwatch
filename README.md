@@ -160,7 +160,7 @@ Flyway creates the tables on the first start.
 
 - Alerts don't auto-close when a reading is normal again; an operator acknowledges them.
 - Readings are kept forever (~430k rows/day at 5 readings/s); a retention job would be the next step.
-- Plain HTTP; put it behind HTTPS before exposing it publicly (the ESP32 sends the API key in clear text).
+- Locally it is plain HTTP; the AWS server runs behind HTTPS (Caddy), and the ESP32 checks the certificate.
 - Acknowledging an alert needs no key: the dashboard runs in the browser, so a key there would be public.
   Anyone who can open the dashboard can acknowledge alerts. A login is the fix (out of scope for v1).
 - A newly registered device shows OK for up to 60 s before its first reading (then OFFLINE if nothing arrives).
@@ -168,7 +168,7 @@ Flyway creates the tables on the first start.
 
 ## Next steps
 
-Deployment to one AWS EC2 instance: see [docs/DEPLOY_EC2.md](docs/DEPLOY_EC2.md).
+Live on AWS EC2 behind HTTPS: see [docs/DEPLOY_EC2.md](docs/DEPLOY_EC2.md).
 
 ## Project layout
 

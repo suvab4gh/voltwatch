@@ -65,6 +65,8 @@ should roughly halve (about 11 mA). That proves the measurement chain before you
    Set the limits for **your** battery (the example is a 12 V lead-acid). Note the `id` in the answer.
 4. Copy `voltwatch-node/secrets.example.h` to `voltwatch-node/secrets.h` and fill in Wi-Fi, your laptop's
    IP (`ipconfig` -> IPv4 Address), the API key and the device id.
+   To send to the cloud server instead, set `API_URL` to its `https://` address. The firmware then
+   checks the server's certificate against `root_ca.h` (Let's Encrypt root) before it sends the key.
 5. Arduino IDE: install the "esp32" board package (Espressif) and the libraries "Adafruit INA219",
    "OneWire", "DallasTemperature". Select **ESP32 Dev Module**, the right COM port, and upload.
 6. Open Serial Monitor at 115200 baud. Each line shows the JSON sent and the HTTP status (`201` = stored).
