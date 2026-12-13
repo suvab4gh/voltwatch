@@ -1,0 +1,12 @@
+[
+  {"name": "Battery-01",   "type": "BATTERY",        "minVoltage": 11.0,  "maxVoltage": 14.4,  "maxTempC": 60, "nominalV": 12.6,  "nominalA": 1.8, "nominalT": 32},
+  {"name": "Battery-02",   "type": "BATTERY",        "minVoltage": 11.0,  "maxVoltage": 14.4,  "maxTempC": 60, "nominalV": 12.7,  "nominalA": 2.1, "nominalT": 34},
+  {"name": "Battery-03",   "type": "BATTERY",        "minVoltage": 11.0,  "maxVoltage": 14.4,  "maxTempC": 60, "nominalV": 12.5,  "nominalA": 1.5, "nominalT": 31},
+  {"name": "Inverter-01",  "type": "SOLAR_INVERTER", "minVoltage": 210.0, "maxVoltage": 250.0, "maxTempC": 85, "nominalV": 230.0, "nominalA": 4.2, "nominalT": 45},
+  {"name": "Inverter-02",  "type": "SOLAR_INVERTER", "minVoltage": 210.0, "maxVoltage": 250.0, "maxTempC": 85, "nominalV": 231.0, "nominalA": 3.9, "nominalT": 47},
+  {"name": "Inverter-03",  "type": "SOLAR_INVERTER", "minVoltage": 210.0, "maxVoltage": 250.0, "maxTempC": 85, "nominalV": 229.0, "nominalA": 4.5, "nominalT": 44},
+  {"name": "Node-05",      "type": "SENSOR_NODE",    "minVoltage": 3.0,   "maxVoltage": 4.2,   "maxTempC": 70, "nominalV": 3.7,   "nominalA": 0.05, "nominalT": 28},
+  {"name": "Node-06",      "type": "SENSOR_NODE",    "minVoltage": 3.0,   "maxVoltage": 4.2,   "maxTempC": 70, "nominalV": 3.8,   "nominalA": 0.04, "nominalT": 27},
+  {"name": "Node-07",      "type": "SENSOR_NODE",    "minVoltage": 3.0,   "maxVoltage": 4.2,   "maxTempC": 70, "nominalV": 3.7,   "nominalA": 0.06, "nominalT": 29},
+  {"name": "Node-08",      "type": "SENSOR_NODE",    "minVoltage": 3.0,   "maxVoltage": 4.2,   "maxTempC": 70, "nominalV": 3.6,   "nominalA": 0.05, "nominalT": 30}
+]
