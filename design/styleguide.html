@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>VoltWatch – Style guide</title>
+    <!-- same stylesheet and fonts as the real dashboard, so this page can't drift from it -->
+    <link rel="stylesheet" href="../api/src/main/resources/static/style.css">
+    <style>
+        /* only for this page: layout of the specimen boards */
+        .sg { max-width: 1280px; margin: 0 auto; padding: var(--space-5); display: grid; gap: var(--space-6); }
+        .sg h2 { margin-bottom: var(--space-2); }
+        .sg p.note { margin: 0 0 var(--space-4); color: var(--text-muted); font-size: var(--text-sm); max-width: 80ch; }
+        .themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-4); }
+        .board { padding: var(--space-4); border: 1px solid var(--frame); background: var(--bg); color: var(--text); }
+        .board.light { color-scheme: light; }
+        .board.dark { color-scheme: dark; }
+        .board > h3:first-child { margin-top: 0; }
+        .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: var(--space-2); }
+        .swatch { font-family: var(--font-mono); font-size: var(--text-xs); }
+        .swatch i { display: block; height: 40px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); margin-bottom: var(--space-1); }
+        .row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+        .spec { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-muted); }
+        .type-row { display: grid; grid-template-columns: 160px 1fr; gap: var(--space-3); align-items: baseline; padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+        .grid-demo { display: flex; align-items: flex-end; gap: var(--space-3); }
+        .grid-demo div { background: color-mix(in srgb, var(--accent) 30%, transparent); border: 1px solid var(--accent); }
+        /* frozen state layers so every state can be seen at once */
+        .is-hover::before { opacity: 0.08 !important; }
+        .is-focus::before { opacity: 0.1 !important; }
+        .is-focus { outline: 2px solid var(--focus); outline-offset: 2px; }
+        .is-pressed::before { opacity: 0.12 !important; }
+        .list-demo { max-width: 360px; background: var(--surface); border: 1px solid var(--border); }
+        .meters.demo { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+        .sym-demo { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-3); }
+        .sym-demo figure { margin: 0; padding: var(--space-2); background: var(--surface); border: 1px solid var(--border); }
+        .sym-demo figcaption { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-muted); }
+        .flow-demo .schematic { max-width: 300px; }
+        .scope.demo { max-width: 520px; }
+    </style>
+</head>
+<body>
+<main class="sg">
+    <header>
+        <h1>VoltWatch style guide</h1>
+        <p class="note">Reference board for the dashboard. Every specimen uses the real classes from
+            <code>style.css</code>. Theme idea: the page is a schematic sheet (KiCad), the chart is a bench
+            oscilloscope, the readouts are a bench multimeter. Behaviour follows Material 3 (8 px grid, 48 px
+            touch targets, state layers, emphasized easing).</p>
+    </header>
+
+    <!-- ===== Colour ===== -->
+    <section>
+        <h2>Colour tokens</h2>
+        <p class="note">Components only use semantic tokens. Each one is defined once with
+            <code>light-dark()</code>, so both boards below are the same CSS with a different colour scheme.</p>
+        <div class="themes">
+            <div class="board light">
+                <h3>Light · KiCad paper</h3>
+                <div class="swatches">
+                    <div class="swatch"><i style="background: var(--bg)"></i>--bg</div>
+                    <div class="swatch"><i style="background: var(--surface)"></i>--surface</div>
+                    <div class="swatch"><i style="background: var(--surface-2)"></i>--surface-2</div>
+                    <div class="swatch"><i style="background: var(--text)"></i>--text</div>
+                    <div class="swatch"><i style="background: var(--text-muted)"></i>--text-muted</div>
+                    <div class="swatch"><i style="background: var(--frame)"></i>--frame</div>
+                    <div class="swatch"><i style="background: var(--wire)"></i>--wire</div>
+                    <div class="swatch"><i style="background: var(--symbol)"></i>--symbol</div>
+                    <div class="swatch"><i style="background: var(--symbol-fill)"></i>--symbol-fill</div>
+                    <div class="swatch"><i style="background: var(--accent)"></i>--accent / --ref</div>
+                    <div class="swatch"><i style="background: var(--ch1)"></i>--ch1 voltage</div>
+                    <div class="swatch"><i style="background: var(--ch2)"></i>--ch2 current</div>
+                    <div class="swatch"><i style="background: var(--ch3)"></i>--ch3 temp</div>
+                    <div class="swatch"><i style="background: var(--ok)"></i>--ok</div>
+                    <div class="swatch"><i style="background: var(--warn)"></i>--warn</div>
+                    <div class="swatch"><i style="background: var(--danger)"></i>--danger</div>
+                </div>
+            </div>
+            <div class="board dark">
+                <h3>Dark · EDA night sheet</h3>
+                <div class="swatches">
+                    <div class="swatch"><i style="background: var(--bg)"></i>--bg</div>
+                    <div class="swatch"><i style="background: var(--surface)"></i>--surface</div>
+                    <div class="swatch"><i style="background: var(--surface-2)"></i>--surface-2</div>
+                    <div class="swatch"><i style="background: var(--text)"></i>--text</div>
+                    <div class="swatch"><i style="background: var(--text-muted)"></i>--text-muted</div>
+                    <div class="swatch"><i style="background: var(--frame)"></i>--frame</div>
+                    <div class="swatch"><i style="background: var(--wire)"></i>--wire</div>
+                    <div class="swatch"><i style="background: var(--symbol)"></i>--symbol</div>
+                    <div class="swatch"><i style="background: var(--symbol-fill)"></i>--symbol-fill</div>
+                    <div class="swatch"><i style="background: var(--accent)"></i>--accent / --ref</div>
+                    <div class="swatch"><i style="background: var(--ch1)"></i>--ch1 voltage</div>
+                    <div class="swatch"><i style="background: var(--ch2)"></i>--ch2 current</div>
+                    <div class="swatch"><i style="background: var(--ch3)"></i>--ch3 temp</div>
+                    <div class="swatch"><i style="background: var(--ok)"></i>--ok</div>
+                    <div class="swatch"><i style="background: var(--warn)"></i>--warn</div>
+                    <div class="swatch"><i style="background: var(--danger)"></i>--danger</div>
+                </div>
+            </div>
+        </div>
+        <h3>Scope screen (same in both themes)</h3>
+        <div class="swatches">
+            <div class="swatch"><i style="background: var(--scope-bg)"></i>--scope-bg</div>
+            <div class="swatch"><i style="background: var(--scope-panel)"></i>--scope-panel</div>
+            <div class="swatch"><i style="background: var(--scope-ch1)"></i>--scope-ch1</div>
+            <div class="swatch"><i style="background: var(--scope-ch2)"></i>--scope-ch2</div>
+            <div class="swatch"><i style="background: var(--scope-ch3)"></i>--scope-ch3</div>
+        </div>
+    </section>
+
+    <!-- ===== Type ===== -->
+    <section>
+        <h2>Type scale</h2>
+        <p class="note">IBM Plex Sans Condensed for headings and UI text, IBM Plex Mono for every value, unit,
+            designator and net name. Numbers use tabular figures so they don't jump every poll.</p>
+        <div class="type-row"><span class="spec">meter · mono 40/500</span><span class="dmm-value"><span class="digits">12.62</span><span class="unit">V</span></span></div>
+        <div class="type-row"><span class="spec">2xl · mono 32/500</span><span style="font: 500 var(--text-2xl) var(--font-mono)">10</span></div>
+        <div class="type-row"><span class="spec">xl · mono 24/600</span><span style="font: 600 var(--text-xl) var(--font-mono)">Battery-03</span></div>
+        <div class="type-row"><span class="spec">lg · sans 20/600</span><span style="font: 600 var(--text-lg) var(--font-ui)">Devices</span></div>
+        <div class="type-row"><span class="spec">base · sans 16/400</span><span>Battery pack, 12 V nominal. Voltage tracks state of charge.</span></div>
+        <div class="type-row"><span class="spec">sm · sans 14/400</span><span style="font-size: var(--text-sm)">Select a device to probe its circuit.</span></div>
+        <div class="type-row"><span class="spec">xs · mono 12 caps</span><h3 style="margin: 0">Live readings</h3></div>
+    </section>
+
+    <!-- ===== Spacing ===== -->
+    <section>
+        <h2>Spacing grid</h2>
+        <p class="note">8 px grid with a 4 px half step. Touch targets are at least 48 px.</p>
+        <div class="grid-demo">
+            <div style="width: 4px; height: 4px"></div>
+            <div style="width: 8px; height: 8px"></div>
+            <div style="width: 12px; height: 12px"></div>
+            <div style="width: 16px; height: 16px"></div>
+            <div style="width: 24px; height: 24px"></div>
+            <div style="width: 32px; height: 32px"></div>
+            <div style="width: 48px; height: 48px"></div>
+        </div>
+        <p class="spec">4 · 8 · 12 · 16 · 24 · 32 · 48 (--space-1 … --space-7, --touch = 48)</p>
+    </section>
+
+    <!-- ===== Components ===== -->
+    <section>
+        <h2>Components and states</h2>
+        <div class="themes">
+            <div class="board light">
+                <h3>Status pills · icon + word, never colour alone</h3>
+                <div class="row">
+                    <span class="pill OK"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z M8 12l3 3 5-6"/></svg><span>OK</span></span>
+                    <span class="pill WARNING"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z M12 9v4 M12 17h.01"/></svg><span>Warning</span></span>
+                    <span class="pill OFFLINE"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v9 M18.4 6.6a9 9 0 1 1-12.8 0"/></svg><span>Offline</span></span>
+                    <span class="pill OPEN"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9 M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span>Open</span></span>
+                    <span class="pill ACKNOWLEDGED"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span>Acknowledged</span></span>
+                </div>
+                <h3>Button · enabled / hover / focus / pressed / disabled</h3>
+                <div class="row">
+                    <button type="button" class="btn">Acknowledge</button>
+                    <button type="button" class="btn is-hover">Hover</button>
+                    <button type="button" class="btn is-focus">Focus</button>
+                    <button type="button" class="btn is-pressed">Pressed</button>
+                    <button type="button" class="btn" disabled>Disabled</button>
+                </div>
+                <p class="spec">state layer = currentColor at 8 / 10 / 12 %, 100 ms, cubic-bezier(0.2, 0, 0, 1)</p>
+            </div>
+            <div class="board dark">
+                <h3>Device list rows · default / selected / hover / focus</h3>
+                <div class="list-demo device-list">
+                    <button type="button" class="device-row OK" aria-pressed="false"><span class="ref">U1</span><span class="name">Battery-01</span><span class="pill OK"><span>OK</span></span><span class="row-meta"><span class="type">Battery</span><span class="seen"><span>seen 2 s ago</span></span></span></button>
+                    <button type="button" class="device-row WARNING" aria-pressed="true"><span class="ref">U3</span><span class="name">Battery-03</span><span class="pill WARNING"><span>Warning</span></span><span class="row-meta"><span class="type">Battery</span><span class="seen"><span>seen 1 s ago</span></span><span class="open-count">1 open alert</span></span></button>
+                    <button type="button" class="device-row OK is-hover" aria-pressed="false"><span class="ref">U4</span><span class="name">Inverter-01 (hover)</span><span class="pill OK"><span>OK</span></span><span class="row-meta"><span class="type">Solar inverter</span><span class="seen"><span>seen 2 s ago</span></span></span></button>
+                    <button type="button" class="device-row OFFLINE is-focus" aria-pressed="false"><span class="ref">U9</span><span class="name">Node-07 (focus)</span><span class="pill OFFLINE"><span>Offline</span></span><span class="row-meta"><span class="type">Sensor node</span><span class="seen stale"><span>no data for 2 min</span></span></span></button>
+                </div>
+            </div>
+        </div>
+
+        <h3>Fleet summary strip</h3>
+        <div class="summary">
+            <div class="tile total"><span class="label"><span>Devices</span></span><span class="value">10</span></div>
+            <div class="tile OK"><span class="label"><span>OK</span></span><span class="value">8</span></div>
+            <div class="tile WARNING alerting"><span class="label"><span>Warning</span></span><span class="value">1</span></div>
+            <div class="tile OFFLINE alerting"><span class="label"><span>Offline</span></span><span class="value">1</span></div>
+            <div class="tile OPEN alerting"><span class="label"><span>Open alerts</span></span><span class="value">2</span></div>
+        </div>
+
+        <h3>Bench-meter readouts · normal / over limit / hold (offline)</h3>
+        <div class="meters demo">
+            <div class="dmm ch1"><div class="dmm-top"><span class="dmm-mode">DC V</span><span class="dmm-flags"></span></div><p class="dmm-value"><span class="digits">12.62</span><span class="unit">V</span></p><span class="dmm-note">limit 11–14.4 V</span></div>
+            <div class="dmm ch2"><div class="dmm-top"><span class="dmm-mode">DC A</span><span class="dmm-flags"></span></div><p class="dmm-value"><span class="digits">1.570</span><span class="unit">A</span></p><span class="dmm-note">no limit set</span></div>
+            <div class="dmm ch3 over"><div class="dmm-top"><span class="dmm-mode">TEMP</span><span class="dmm-flags"><span class="ann ann-over">OVER</span></span></div><p class="dmm-value"><span class="digits">91.2</span><span class="unit">°C</span></p><span class="dmm-note">limit 60 °C · over by 31.2</span></div>
+            <div class="dmm ch1 hold"><div class="dmm-top"><span class="dmm-mode">DC V</span><span class="dmm-flags"><span class="ann">HOLD</span></span></div><p class="dmm-value"><span class="digits">3.71</span><span class="unit">V</span></p><span class="dmm-note">limit 3–4.2 V</span></div>
+        </div>
+    </section>
+
+    <!-- ===== Schematic symbols ===== -->
+    <section>
+        <h2>Schematic symbols</h2>
+        <p class="note">Drawn by app.js with createElementNS. Wires use --wire, symbol outlines --symbol on a
+            --symbol-fill body, designators --ref. Probe labels use LTspice syntax and the scope channel colour of the value.</p>
+        <div class="sym-demo">
+            <figure><svg class="schematic" viewBox="0 0 120 90" aria-hidden="true"><polyline class="wire" points="60,0 60,30"/><polyline class="wire" points="60,62 60,90"/><line class="sym" x1="38" y1="30" x2="82" y2="30"/><line class="sym plate" x1="49" y1="38" x2="71" y2="38"/><line class="sym" x1="38" y1="50" x2="82" y2="50"/><line class="sym plate" x1="49" y1="58" x2="71" y2="58"/><text class="pin-mark" x="88" y="34">+</text><text class="ref" x="30" y="50" text-anchor="end">BT1</text></svg><figcaption>Battery BT1 (two cells)</figcaption></figure>
+            <figure><svg class="schematic" viewBox="0 0 120 90" aria-hidden="true"><polyline class="wire" points="0,60 32,60"/><polyline class="wire" points="88,60 120,60"/><rect class="sym body" x="32" y="51" width="56" height="18"/><rect class="sym body" x="20" y="6" width="80" height="30"/><polyline class="wire tap" points="40,60 40,36"/><polyline class="wire tap" points="80,60 80,36"/><circle class="junction" cx="40" cy="60" r="3.5"/><circle class="junction" cx="80" cy="60" r="3.5"/><text class="ic-name" x="60" y="25" text-anchor="middle">INA219</text></svg><figcaption>R_shunt 0R1 + INA219 sense taps</figcaption></figure>
+            <figure><svg class="schematic" viewBox="0 0 120 90" aria-hidden="true"><line class="coupling" x1="0" y1="45" x2="52" y2="45"/><rect class="sym body" x="52" y="25" width="16" height="40"/><path class="sym thin" d="M44 67 h6 l20 -44"/><text class="val" x="60" y="85" text-anchor="middle">DS18B20</text></svg><figcaption>DS18B20 as thermistor, dashed = thermal coupling</figcaption></figure>
+            <figure><svg class="schematic" viewBox="0 0 120 90" aria-hidden="true"><polyline class="wire" points="60,0 60,15"/><polyline class="wire" points="60,75 60,90"/><rect class="sym body" x="51" y="15" width="18" height="60"/><text class="ref" x="78" y="48">RL</text></svg><figcaption>Load RL</figcaption></figure>
+            <figure><svg class="schematic" viewBox="0 0 120 90" aria-hidden="true"><polyline class="wire" points="60,0 60,20"/><circle class="sym body" cx="60" cy="48" r="26"/><line class="sym" x1="46" y1="44" x2="74" y2="44"/><line class="sym plate" x1="53" y1="53" x2="67" y2="53"/><path class="sym thin" d="M8 10 l18 12 m-7 0 l7 0 l-2 -7"/></svg><figcaption>PV source PV1</figcaption></figure>
+            <figure><svg class="schematic" viewBox="0 0 120 90" aria-hidden="true"><polyline class="wire" points="60,0 60,30"/><circle class="junction" cx="60" cy="30" r="3.5"/><line class="sym gnd" x1="46" y1="44" x2="74" y2="44"/><line class="sym gnd" x1="51" y1="49" x2="69" y2="49"/><line class="sym gnd" x1="56" y1="54" x2="64" y2="54"/><polyline class="wire" points="60,30 60,44"/></svg><figcaption>Ground</figcaption></figure>
+            <figure><svg class="schematic" viewBox="0 0 120 90" aria-hidden="true"><rect class="sym body" x="16" y="10" width="88" height="70"/><text class="ref" x="60" y="42" text-anchor="middle">U1</text><text class="val" x="60" y="62" text-anchor="middle">ESP32</text></svg><figcaption>Block load (MCU / inverter)</figcaption></figure>
+            <figure><svg class="schematic" viewBox="0 0 160 90" aria-hidden="true"><text class="probe ch1" x="4" y="22">V(bat)=12.62V</text><text class="probe ch2" x="4" y="46">I(R_shunt)=1.57A</text><text class="probe ch3" x="4" y="70">T(cell)=31.5°C</text></svg><figcaption>Probe annotations</figcaption></figure>
+        </div>
+    </section>
+
+    <!-- ===== Scope ===== -->
+    <section>
+        <h2>Scope chart</h2>
+        <p class="note">10 × 8 square divisions with minor ticks on the centre cross. Each channel gets a 1-2-5
+            V/div scale and its own vertical offset. Limits are dashed cursors with a text label; every trace
+            ends with its channel number so colour is never the only key. The real one is Chart.js 4.4.1.</p>
+        <div class="scope demo">
+            <div class="scope-screen">
+                <svg viewBox="0 0 500 400" width="100%" height="100%" aria-hidden="true" style="display: block">
+                    <g stroke="rgb(255 255 255 / 0.22)" stroke-dasharray="1 3">
+                        <path d="M50 0V400M100 0V400M150 0V400M200 0V400M250 0V400M300 0V400M350 0V400M400 0V400M450 0V400"/>
+                        <path d="M0 50H500M0 100H500M0 150H500M0 200H500M0 250H500M0 300H500M0 350H500"/>
+                    </g>
+                    <rect x="0.5" y="0.5" width="499" height="399" fill="none" stroke="rgb(255 255 255 / 0.22)"/>
+                    <path d="M0 40H500M0 120H500" stroke="var(--scope-ch1)" stroke-dasharray="6 4"/>
+                    <path d="M0 360H500" stroke="var(--scope-ch3)" stroke-dasharray="6 4"/>
+                    <polyline fill="none" stroke="var(--scope-ch1)" stroke-width="1.5" points="0,82 50,80 100,84 150,79 200,83 250,81 300,85 350,80 400,82 450,79 500,81"/>
+                    <polyline fill="none" stroke="var(--scope-ch2)" stroke-width="1.5" points="0,200 25,175 50,220 75,185 100,215 125,180 150,225 175,190 200,210 225,178 250,222 275,186 300,214 325,181 350,219 375,190 400,206 425,176 450,224 475,188 500,205"/>
+                    <polyline fill="none" stroke="var(--scope-ch3)" stroke-width="1.5" points="0,330 100,320 200,300 300,280 350,270 400,268 500,266"/>
+                    <g font-family="IBM Plex Mono" font-size="11">
+                        <text x="6" y="36" fill="var(--scope-ch1)">V MAX 14.4</text>
+                        <text x="6" y="116" fill="var(--scope-ch1)">V MIN 11</text>
+                        <text x="6" y="356" fill="var(--scope-ch3)">T MAX 60</text>
+                        <text x="494" y="74" fill="var(--scope-ch1)" text-anchor="end">1</text>
+                        <text x="494" y="198" fill="var(--scope-ch2)" text-anchor="end">2</text>
+                        <text x="494" y="260" fill="var(--scope-ch3)" text-anchor="end">3</text>
+                    </g>
+                </svg>
+            </div>
+            <div class="scope-badges">
+                <span class="scope-badge"><span class="ch-tag ch1">CH1</span><span>2 V/div</span></span>
+                <span class="scope-badge"><span class="ch-tag ch2">CH2</span><span>0.1 A/div</span></span>
+                <span class="scope-badge"><span class="ch-tag ch3">CH3</span><span>20 °C/div</span></span>
+                <span class="scope-badge time">H 20 s/div · 100 pts</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== Motion ===== -->
+    <section>
+        <h2>Motion</h2>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th scope="col">What</th><th scope="col">Duration</th><th scope="col">Easing</th><th scope="col">Reduced motion</th></tr></thead>
+                <tbody>
+                <tr><td>State layer (hover, focus, pressed)</td><td>100 ms</td><td>cubic-bezier(0.2, 0, 0, 1)</td><td>instant</td></tr>
+                <tr><td>Table row hover, select border</td><td>100 ms</td><td>cubic-bezier(0.2, 0, 0, 1)</td><td>instant</td></tr>
+                <tr><td>Live dot pulse</td><td>2 s loop</td><td>ease-out</td><td>static dot</td></tr>
+                <tr><td>Current flow dashes</td><td>32 / (20 + 60·log10(1 + 10·|I|)) s per cycle</td><td>linear</td><td>static arrows</td></tr>
+                <tr><td>Scroll to detail on phones</td><td>browser smooth scroll</td><td>browser</td><td>jump</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <h3>Current flow, live: 0.05 A · 1.5 A · 4.5 A · reversed · offline</h3>
+        <div class="row flow-demo">
+            <svg class="schematic" viewBox="0 0 220 110" aria-hidden="true"><polyline class="wire" points="20,20 200,20 200,90 20,90 20,20"/><polyline class="flow" style="--flow-time: 1.05s" points="20,55 20,20 200,20 200,90 20,90 20,55"/><text class="probe ch2" x="110" y="60" text-anchor="middle">0.05 A</text><g class="arrows"><g transform="translate(110 20)"><path class="arrow" d="M-6 -5 L5 0 L-6 5 Z"/></g></g></svg>
+            <svg class="schematic" viewBox="0 0 220 110" aria-hidden="true"><polyline class="wire" points="20,20 200,20 200,90 20,90 20,20"/><polyline class="flow" style="--flow-time: 0.35s" points="20,55 20,20 200,20 200,90 20,90 20,55"/><text class="probe ch2" x="110" y="60" text-anchor="middle">1.5 A</text><g class="arrows"><g transform="translate(110 20)"><path class="arrow" d="M-6 -5 L5 0 L-6 5 Z"/></g></g></svg>
+            <svg class="schematic" viewBox="0 0 220 110" aria-hidden="true"><polyline class="wire" points="20,20 200,20 200,90 20,90 20,20"/><polyline class="flow" style="--flow-time: 0.27s" points="20,55 20,20 200,20 200,90 20,90 20,55"/><text class="probe ch2" x="110" y="60" text-anchor="middle">4.5 A</text><g class="arrows"><g transform="translate(110 20)"><path class="arrow" d="M-6 -5 L5 0 L-6 5 Z"/></g></g></svg>
+            <svg class="schematic reverse" viewBox="0 0 220 110" aria-hidden="true"><polyline class="wire" points="20,20 200,20 200,90 20,90 20,20"/><polyline class="flow" style="--flow-time: 0.35s" points="20,55 20,20 200,20 200,90 20,90 20,55"/><text class="probe ch2" x="110" y="60" text-anchor="middle">−1.5 A</text><g class="arrows"><g transform="translate(110 20)"><path class="arrow" d="M-6 -5 L5 0 L-6 5 Z"/></g></g></svg>
+            <svg class="schematic dead" viewBox="0 0 220 110" aria-hidden="true"><polyline class="wire" points="20,20 200,20 200,90 20,90 20,20"/><polyline class="flow" points="20,55 20,20 200,20 200,90 20,90 20,55"/><text class="probe" x="110" y="60" text-anchor="middle">offline</text></svg>
+        </div>
+    </section>
+</main>
+</body>
+</html>
