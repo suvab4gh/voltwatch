@@ -1,15 +1,17 @@
 # VoltWatch
 
-Device telemetry and alerting platform. Real sensor nodes (ESP32 + INA219 + DS18B20 on a battery or
-solar panel) send voltage / current / temperature readings over Wi-Fi to a Spring Boot REST API. A rule
-engine raises alerts for faults, and a web dashboard shows fleet health.
+Wireless health page for Wi-Fi boards. An ESP32 with an INA219 in its USB supply and a DS18B20 sends
+voltage / current / temperature readings every 2 s and a health report every 10 s (chip, Wi-Fi signal,
+uptime, free memory, last reset reason, sensors answering or not) to a Spring Boot REST API. A rule
+engine raises alerts for a sagging supply, overheating, a silent board, a failed sensor and a brownout
+reset, and a web dashboard shows it all. The same node can also watch a battery or solar panel.
 
 **Stack:** Java 21, Spring Boot 3 (Web, Data JPA, Validation, Actuator), Flyway, H2 / PostgreSQL,
 springdoc-openapi, JUnit 5 + MockMvc + Testcontainers, ESP32 firmware (Arduino C++), HTML/CSS/JS +
 Chart.js dashboard, Docker Compose. A Python simulator is kept only as a test tool for fault injection.
 
 ```
-[ESP32 sensor nodes]       --POST /api/v1/readings (X-API-KEY)--> +----------------------------+
+[ESP32 sensor nodes]  --POST /readings, /health (X-API-KEY)----> +----------------------------+
                                                                   | VoltWatch API (Spring Boot)|
 [Dashboard - polls every 5 s] --GET /devices, /alerts-----------> | controller -> service ->   |
                                                                   | repository + OfflineMonitor|
@@ -73,8 +75,9 @@ cd api
 ./mvnw test
 ```
 
-34 tests: unit tests for each alert rule and the device status logic, API tests that run the
-whole stack (HTTP -> controller -> service -> H2 with the real Flyway schema), and 3 integration
+41 tests: unit tests for each alert rule and the device status logic, API tests that run the
+whole stack (HTTP -> controller -> service -> H2 with the real Flyway schema, including board health
+and its two alerts), and 3 integration
 tests that start a real PostgreSQL 16 in Docker with Testcontainers (migration, reading query,
 overheat -> exactly one alert). The Testcontainers tests are skipped if Docker is not running.
 
@@ -89,6 +92,7 @@ Testcontainers) on every push and pull request.
 | GET | /devices | List devices with status | 200 | |
 | GET | /devices/{id}/readings?limit=100 | Recent readings (limit 1-500) | 200 | 400, 404 |
 | POST | /readings | Ingest one reading (needs API key) | 201 | 400 invalid, 401 key, 404 device |
+| POST | /health | Board health report, keeps only the latest per device (needs API key) | 204 | 400 invalid, 401 key, 404 device |
 | GET | /alerts?status=OPEN | List alerts (status optional) | 200 | 400 bad status |
 | PATCH | /alerts/{id}/acknowledge | Acknowledge an alert | 200 | 404, 409 already acknowledged |
 
@@ -101,6 +105,8 @@ Errors always have one shape: `{ "status": 400, "error": "VALIDATION_FAILED", "d
 | THRESHOLD | temp > max_temp_c, or voltage outside min_voltage..max_voltage (a value exactly at the limit is OK) |
 | RATE_OF_CHANGE | temp rises more than 10 °C between two consecutive readings that are at most 5 s apart |
 | OFFLINE | no reading for 60 s (checked every 30 s); a device that never reported is counted from registration |
+| SENSOR_FAULT | a health report says the INA219 or DS18B20 stopped answering (only on the change, so an acknowledged alert is not re-opened every 10 s) |
+| BROWNOUT | the first health report after a reboot says the reset reason was BROWNOUT |
 
 Each rule is one class implementing `AlertRule` (Strategy pattern). Spring injects all of them into
 `AlertEngine`, so a new rule is one new class.

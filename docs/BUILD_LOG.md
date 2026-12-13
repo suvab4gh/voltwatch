@@ -262,6 +262,31 @@ no console errors, no external requests. The test data volume was deleted afterw
 `https://`, a POST without the key gets 401, port 8080 does not answer from outside, and the served
 certificate chain verifies against the root stored in the firmware.
 
+## Step 12 – A health page for the board itself
+
+**What:** VoltWatch is now mainly a wireless health page for one Wi-Fi board. The INA219 sits in the
+board's own USB 5 V supply, so the page shows how much power the board takes and whether the supply
+sags. Design and the options we compared are in `docs/board-health-design.md`.
+
+- **Health report every 10 s** (`POST /api/v1/health`): chip model, MAC, Wi-Fi signal, uptime, free
+  memory, why the board last reset, whether the INA219 and DS18B20 answer, failed sends. Only the
+  latest report per board is kept (table `board_health`, migration `V2`), because the readings table
+  already keeps the history of the measurements.
+- **The firmware no longer stops** when a sensor is missing. Before, a loose SDA wire made the board
+  hang in `setup()`, so the page only ever said "offline". Now it keeps reporting and the page names
+  the broken sensor.
+- **Two new alerts:** `SENSOR_FAULT` (a sensor stopped answering) and `BROWNOUT` (the chip reset
+  because the supply dropped). Both are raised only when something changes; otherwise an
+  acknowledged alert would come back 10 s later.
+- **Dashboard:** a Board health panel, and a "supply drop" row (Vmax − Vmin of the last 100 readings).
+- Firmware compiled with `arduino-cli` for ESP32 DevKit, XIAO ESP32-C3 and -S3, and bare-board mode.
+
+**Why:** "offline" is not a useful answer when a board is powered but a sensor wire came loose. A
+brownout reset is also invisible without the reset reason: the board just looks like it restarted.
+
+**Result:** 41 tests pass (7 new). Checked in the browser with a test device in an in-memory
+database (gone when the server stopped).
+
 ---
 
 ## What is still missing (from the white paper)
@@ -269,7 +294,7 @@ certificate chain verifies against the root stored in the firmware.
 1. ~~Real PostgreSQL 16~~ (done in Step 4)
 2. ~~Testcontainers tests~~ (done in Step 7)
 3. ~~Docker: `docker compose up` starts everything with one command~~ (done in Step 7)
-4. GitHub Actions: the file is written (Step 7); it starts working once the code is pushed to GitHub
+4. ~~GitHub Actions~~ (runs on every push since the code went to GitHub)
 5. ~~Documents: requirements, low-level design, diagrams~~ (done in Step 5)
 6. Measuring speed (p95 latency) so the CV number is real
 7. ~~Deployment on AWS EC2~~ (done in Step 11)

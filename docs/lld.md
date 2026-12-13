@@ -72,6 +72,7 @@ alerts in another. Inside each folder there is a controller, a service and a rep
 | `com.voltwatch` | `VoltWatchApplication`: the `main` method. `@EnableScheduling` switches on `@Scheduled` jobs. |
 | `com.voltwatch.device` | Registering and listing devices, and the device status logic. |
 | `com.voltwatch.reading` | Receiving readings and returning recent readings. |
+| `com.voltwatch.health` | Board health reports: keeps the latest one per board and raises SENSOR_FAULT / BROWNOUT. |
 | `com.voltwatch.alert` | The alert rules, the engine that runs them, the offline scheduler, listing and acknowledging alerts. |
 | `com.voltwatch.common` | Things every feature uses: the API key check and the error format. |
 
@@ -233,9 +234,24 @@ it is calculated on every request.
 
 ### Listing devices (`GET /devices`)
 
-`DeviceService.listWithStatus` runs two queries: all devices, and the set of device ids with at
-least one OPEN alert. Then for each device `DeviceStatus.of` gives OFFLINE, WARNING or OK.
-Using one query for the open-alert ids avoids running one extra query per device.
+`DeviceService.listWithStatus` runs three queries: all devices, the set of device ids with at
+least one OPEN alert, and all board health rows. Then for each device `DeviceStatus.of` gives
+OFFLINE, WARNING or OK, and the device's latest health report (or `null`) is added.
+Loading each list once avoids running extra queries per device.
+
+### Board health report (`POST /health`, every 10 s)
+
+1. `ApiKeyFilter` checks the key, `@Valid` checks the body (MAC format, RSSI -120..0, reset reason
+   one of POWERON, BROWNOUT, PANIC, WATCHDOG, SOFTWARE, EXTERNAL, DEEPSLEEP, OTHER).
+2. `HealthService.report` locks the device row (same lock as readings), loads the previous report.
+3. A sensor flag that turns `false` (it was `true`, or there was no report yet) raises
+   SENSOR_FAULT. `null` means the sensor is not fitted and never raises anything.
+4. A new boot (no earlier report, or the uptime went down) with reset reason BROWNOUT raises BROWNOUT.
+5. The row is overwritten with the new report and `last_seen_at` is set to now: a board that
+   reports is alive, even if a sensor is broken.
+
+Only changes raise alerts. The same faulty report every 10 s would otherwise re-open an alert
+seconds after the user acknowledged it.
 
 ### Acknowledging an alert (`PATCH /alerts/{id}/acknowledge`)
 
@@ -278,6 +294,7 @@ error formats.
 erDiagram
     device ||--o{ reading : "sends"
     device ||--o{ alert : "raises"
+    device ||--o| board_health : "latest report"
     device {
         BIGINT id PK
         VARCHAR name UK
@@ -304,6 +321,19 @@ erDiagram
         VARCHAR status
         BOOLEAN open_marker
         TIMESTAMPTZ created_at
+    }
+    board_health {
+        BIGINT device_id PK, FK
+        VARCHAR chip_model
+        VARCHAR mac
+        INT rssi
+        BIGINT uptime_s
+        BIGINT free_heap
+        VARCHAR reset_reason
+        BOOLEAN ina219_ok
+        BOOLEAN ds18b20_ok
+        BIGINT send_failures
+        TIMESTAMPTZ reported_at
     }
 ```
 
