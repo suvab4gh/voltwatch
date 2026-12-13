@@ -1,0 +1,26 @@
+# Build output
+target/
+
+# Local H2 database files
+api/data/
+data/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Python
+__pycache__/
+.venv/
+
+# Secrets
+.env
+firmware/**/secrets.h
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Personal plan with CV and interview notes, kept local
+docs/white-paper.md

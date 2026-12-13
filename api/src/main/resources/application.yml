@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: voltwatch
+  datasource:
+    # File-based H2 in PostgreSQL mode, so the same Flyway SQL runs on real PostgreSQL later
+    url: jdbc:h2:file:./data/voltwatch;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: none   # Flyway owns the schema
+    open-in-view: false
+
+server:
+  port: 8080
+
+voltwatch:
+  # Protects POST /devices and POST /readings. Set VOLTWATCH_API_KEY outside local dev.
+  api-key: ${VOLTWATCH_API_KEY:dev-key-change-me}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
