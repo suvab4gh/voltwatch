@@ -25,25 +25,3 @@ jobs:
       - name: Build and test
         run: chmod +x mvnw && ./mvnw -B verify
 
-  docker-image:
-    # Only publish an image when main is green
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: build-and-test
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build and push image
-        run: |
-          IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}/voltwatch-api
-          docker build -t $IMAGE:latest -t $IMAGE:${GITHUB_SHA::7} api
-          docker push --all-tags $IMAGE

@@ -78,8 +78,8 @@ whole stack (HTTP -> controller -> service -> H2 with the real Flyway schema), a
 tests that start a real PostgreSQL 16 in Docker with Testcontainers (migration, reading query,
 overheat -> exactly one alert). The Testcontainers tests are skipped if Docker is not running.
 
-GitHub Actions (`.github/workflows/ci.yml`) runs `./mvnw verify` on every push and, on `main`,
-builds the Docker image and pushes it to GitHub Container Registry.
+GitHub Actions (`.github/workflows/ci.yml`) runs `./mvnw verify` (all tests, including
+Testcontainers) on every push and pull request.
 
 ## API (base path `/api/v1`)
 

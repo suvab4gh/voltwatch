@@ -138,8 +138,9 @@ of most frontend work.
 - `.env.example` – shows which secrets are needed. The real `.env` is never committed.
 - `PostgresIntegrationTest` – 3 tests that start a throw-away PostgreSQL in Docker (Testcontainers),
   run the real Flyway migration, and check the reading query and "overheat -> exactly one alert".
-- `.github/workflows/ci.yml` – when the code is on GitHub, every push runs all tests; a green `main`
-  also builds the Docker image and pushes it to GitHub Container Registry.
+- `.github/workflows/ci.yml` – when the code is on GitHub, every push runs all tests.
+  (A second job that published the Docker image to GitHub Container Registry was removed later:
+  the server builds its own image, so nothing used it.)
 - `.gitattributes` – keeps `mvnw` with Linux line endings, otherwise it breaks inside Linux containers.
 
 **Why:** H2 in "PostgreSQL mode" is close to PostgreSQL but not the same (row locks, how NULL works in
