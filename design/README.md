@@ -7,7 +7,6 @@ Design reference for the dashboard in `api/src/main/resources/static/`.
 | File | What it is |
 | --- | --- |
 | `styleguide.html` | Style guide. Open it straight from disk. It links the real `style.css` and fonts, so it always matches the app: colour tokens for both themes, type scale, spacing grid, components and their states, schematic symbols, the scope chart and the motion specs (the current-flow animation runs live). |
-| `screenshots/` | Final PNGs of the running dashboard at 1440 px and 375 px, light and dark, with Battery-03 overheating and Node-07 offline. |
 | `frames/` | The live schematic for each device type exported as standalone SVG (styles inlined), for editing in Figma. |
 
 ## Design decisions
@@ -34,8 +33,8 @@ Design reference for the dashboard in `api/src/main/resources/static/`.
 
 ## Importing into Figma
 
-- **PNGs:** drag the files from `screenshots/` onto the Figma canvas. Each one becomes an image layer; put it
-  in a frame of the same width (1440 or 375) to use it as a reference.
+- **Screenshots:** none yet. They will be taken from a real ESP32 on the bench (the old ones showed
+  simulator data and were removed).
 - **SVGs:** drag a file from `frames/` onto the canvas (or File → Place image). Figma turns it into editable
   vector layers: wires, symbols and labels can be moved and recoloured. If the IBM Plex fonts are not installed
   locally, Figma will ask to replace them; the `fonts` folder only has web fonts (woff2), so install the desktop
