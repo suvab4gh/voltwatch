@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>VoltWatch – Fleet Dashboard</title>
+    <!-- apply a saved theme before the CSS loads, so a light-theme user never sees a dark flash -->
+    <script>
+        const savedTheme = localStorage.getItem("voltwatch-theme");
+        if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+    </script>
+    <link rel="preload" href="fonts/IBMPlexMono-Regular-Latin1.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/IBMPlexSansCondensed-Regular-Latin1.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="style.css">
+    <!-- Chart.js 4.4.1 (MIT) is kept in the project so the scope works on a lab network without internet -->
+    <script src="vendor/chart.umd.js"></script>
+    <link rel="icon" href="data:,">
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-inner">
+        <div class="brand">
+            <!-- logo: the schematic symbol for a battery -->
+            <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+                <path d="M16 2v9 M6 11h20 M11 16h10 M6 21h20 M11 26h10 M16 26v4"/>
+            </svg>
+            <div>
+                <h1>VoltWatch</h1>
+                <p class="subtitle">Fleet monitor · INA219 + DS18B20 nodes</p>
+            </div>
+        </div>
+        <div class="topbar-actions">
+            <!-- not aria-live: reading the time out every 5 s would drown a screen reader -->
+            <p class="live" id="live"><span class="live-dot" aria-hidden="true"></span>
+                <span id="live-text">Connecting</span> · <span id="updated" class="num">–</span></p>
+            <button type="button" id="theme-toggle" class="btn"></button>
+        </div>
+    </div>
+</header>
+
+<!-- the page is drawn as a schematic sheet: frame with zone markers and a title block -->
+<main class="sheet">
+    <div class="zones zones-h zones-top" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
+    <div class="zones zones-h zones-bottom" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
+    <div class="zones zones-v zones-left" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span></div>
+    <div class="zones zones-v zones-right" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span></div>
+
+    <div class="sheet-body">
+        <p id="error" class="error" role="alert" hidden></p>
+
+        <section aria-labelledby="summary-title" class="summary-band">
+            <h2 id="summary-title" class="sr-only">Fleet summary</h2>
+            <div id="summary" class="summary"></div>
+        </section>
+
+        <div class="workspace">
+            <section aria-labelledby="devices-title" class="panel netlist">
+                <div class="section-head">
+                    <div>
+                        <h2 id="devices-title">Devices</h2>
+                        <p class="hint">Select a device to probe its circuit.</p>
+                    </div>
+                </div>
+                <div id="devices" class="device-list"><p class="hint">Loading devices…</p></div>
+            </section>
+
+            <section aria-labelledby="detail-title" class="panel probe" id="detail-panel">
+                <div class="section-head">
+                    <div>
+                        <h2 id="detail-title"><span class="sr-only">Device: </span><span id="detail-name">no device selected</span></h2>
+                        <p id="detail-ref" class="ref-line"></p>
+                    </div>
+                    <div id="detail-status" class="detail-status"></div>
+                </div>
+                <p id="detail-empty" class="empty">No device selected. Devices appear after they send their first reading.</p>
+                <div id="detail" hidden>
+                    <p id="detail-stale" class="stale-note" hidden></p>
+
+                    <div class="bench">
+                        <figure class="schematic-box">
+                            <div id="schematic"></div>
+                            <figcaption id="detail-about" class="about"></figcaption>
+                        </figure>
+                        <div>
+                            <h3>Live readings</h3>
+                            <div id="detail-gauges" class="meters"></div>
+                        </div>
+                    </div>
+
+                    <div class="bench">
+                        <div>
+                            <h3>Last 100 readings · scope</h3>
+                            <div class="scope">
+                                <div class="scope-screen"><canvas id="chart" role="img"
+                                    aria-label="Oscilloscope view of voltage (channel 1), current (channel 2) and temperature (channel 3) with dashed safe-limit cursors"></canvas></div>
+                                <div id="scope-badges" class="scope-badges"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <h3>Device info</h3>
+                            <dl id="detail-info" class="info"></dl>
+                            <h3>Alert history for this device</h3>
+                            <ul id="detail-alerts" class="alert-list"></ul>
+                        </div>
+                    </div>
+
+                    <h3>Min / avg / max of the last 100 readings</h3>
+                    <div class="table-wrap" tabindex="0" role="region" aria-label="Min, average and max of the last 100 readings">
+                        <table class="compact">
+                            <thead><tr><th scope="col">Signal</th><th scope="col">Min</th><th scope="col">Avg</th><th scope="col">Max</th><th scope="col">Safe range</th></tr></thead>
+                            <tbody id="detail-stats"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <section aria-labelledby="alerts-title" class="panel">
+            <div class="section-head">
+                <h2 id="alerts-title">Alerts</h2>
+                <label class="filter">Show
+                    <select id="alert-filter">
+                        <option value="OPEN">Open</option>
+                        <option value="ACKNOWLEDGED">Acknowledged</option>
+                        <option value="">All</option>
+                    </select>
+                </label>
+            </div>
+            <!-- the table scrolls sideways on phones instead of stretching the whole page -->
+            <div class="table-wrap" tabindex="0" role="region" aria-labelledby="alerts-title">
+                <table>
+                    <thead>
+                    <tr><th scope="col">Time</th><th scope="col">Device</th><th scope="col">Rule</th>
+                        <th scope="col">Message</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Action</span></th></tr>
+                    </thead>
+                    <tbody id="alerts"></tbody>
+                </table>
+            </div>
+            <p id="no-alerts" class="empty" hidden>No alerts.</p>
+        </section>
+
+        <dl class="title-block">
+            <div class="tb-title"><dt>Title</dt><dd>VoltWatch fleet</dd></div>
+            <div><dt>Date</dt><dd id="sheet-date" class="num">–</dd></div>
+            <div class="tb-small"><dt>Rev</dt><dd>1.0</dd></div>
+            <div class="tb-small"><dt>Sheet</dt><dd>1/1</dd></div>
+            <div><dt>Poll</dt><dd>5 s</dd></div>
+            <div><dt>Source</dt><dd>/api/v1</dd></div>
+        </dl>
+    </div>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
