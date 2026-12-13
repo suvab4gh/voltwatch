@@ -1,0 +1,6 @@
+# Run with: mvnw spring-boot:run -Dspring-boot.run.profiles=postgres
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/voltwatch}
+    username: ${DB_USER:voltwatch}
+    password: ${DB_PASSWORD}
