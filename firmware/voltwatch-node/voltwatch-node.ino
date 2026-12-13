@@ -23,6 +23,9 @@ const int ONE_WIRE_PIN = D2;                // Seeed XIAO: pad D2 (SDA = D4, SCL
 const int ONE_WIRE_PIN = 4;                 // ESP32 DevKit: GPIO4 (SDA = 21, SCL = 22)
 #endif
 const unsigned long SEND_EVERY_MS = 2000;   // same rate as the white paper: 1 reading / 2 s
+// BARE_BOARD (set in secrets.h): no sensors yet. Voltage = ADC on this pin (jumper to 3V3 or GND),
+// temperature = the ESP32's own chip sensor, current = 0. Still real measurements, no fake data.
+const int BARE_VOLT_PIN = 1;                // GPIO1 is on ADC1, which keeps working while Wi-Fi is on
 
 Adafruit_INA219 ina219;
 OneWire oneWire(ONE_WIRE_PIN);
@@ -66,12 +69,14 @@ void setup() {
   Serial.begin(115200);
   delay(200);
 
+#ifndef BARE_BOARD
   if (!ina219.begin()) {
     // Without the INA219 every reading would be wrong, so stop here instead of sending junk
     Serial.println("INA219 not found - check SDA / SCL wiring (see firmware/README.md)");
     while (true) delay(1000);
   }
   tempSensor.begin();
+#endif
 
   connectWifi();
   while (!syncClock()) {
@@ -88,6 +93,11 @@ void loop() {
   connectWifi();
   if (WiFi.status() != WL_CONNECTED) return;
 
+#ifdef BARE_BOARD
+  float voltage = analogReadMilliVolts(BARE_VOLT_PIN) / 1000.0;
+  float currentA = 0.0;
+  float tempC = temperatureRead();
+#else
   // Load voltage = bus voltage + drop across the shunt
   float voltage = ina219.getBusVoltage_V() + ina219.getShuntVoltage_mV() / 1000.0;
   float currentA = ina219.getCurrent_mA() / 1000.0;
@@ -99,6 +109,7 @@ void loop() {
     Serial.println("DS18B20 not responding, reading skipped");
     return;
   }
+#endif
 
   String body = "{\"deviceId\":" + String(DEVICE_ID) +
                 ",\"voltage\":" + String(voltage, 3) +

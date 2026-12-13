@@ -44,6 +44,14 @@ Boards without Wi-Fi are still useful on the breadboard: try the INA219 with the
 `getcurrent` example over USB serial first, so you know the wiring and the readings are right
 before adding Wi-Fi.
 
+### No sensors yet? Bare-board mode
+
+Uncomment `#define BARE_BOARD` in `secrets.h`. The node then sends the ESP32's own chip temperature,
+the voltage on GPIO1 (put a jumper wire from GPIO1 to 3V3 for about 3.3 V, or to GND for 0 V) and a current of 0.
+Register the device with limits that match, e.g. `"minVoltage":1.0,"maxVoltage":3.6,"maxTempC":55`:
+moving the jumper to GND then raises a low-voltage alert on the dashboard.
+On an ESP32-S3 N16R8 compile with `arduino-cli compile --fqbn "esp32:esp32:esp32s3:FlashSize=16M,PSRAM=opi"`.
+
 ### First breadboard test (no battery needed)
 
 Use a USB 5 V supply or a lab supply as the "battery" and a 220 Ω resistor as the load.

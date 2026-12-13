@@ -13,3 +13,6 @@
 
 // id returned when you registered this device (POST /api/v1/devices)
 #define DEVICE_ID     1
+
+// Uncomment to run without the INA219 and DS18B20 (see BARE_BOARD in voltwatch-node.ino)
+// #define BARE_BOARD
