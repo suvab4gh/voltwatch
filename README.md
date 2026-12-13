@@ -190,7 +190,7 @@ api/
   src/test/java/...
   Dockerfile
 firmware/    voltwatch-node/ (ESP32 sketch), README.md (wiring + setup)
-design/      styleguide.html, screenshots/, history/   (UI design reference)
+design/      styleguide.html, frames/   (UI design reference)
 docs/        requirements.md, lld.md (with diagrams), BUILD_LOG.md, DEPLOY_EC2.md
 simulator/   sim.py, devices.json, requirements.txt   (test tool: fault injection)
 docker-compose.yml, .env.example, .github/workflows/ci.yml
