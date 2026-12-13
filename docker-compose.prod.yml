@@ -1,0 +1,26 @@
+# Server only. Adds Caddy in front of the api so the site is HTTPS with a free certificate
+# that Caddy gets and renews by itself.
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Needs DOMAIN in .env as well (for example 54-66-146-199.sslip.io).
+services:
+  api:
+    environment:
+      # The server has 1 GB of RAM shared with PostgreSQL, so keep Java small
+      JAVA_TOOL_OPTIONS: "-Xmx320m"
+
+  caddy:
+    image: caddy:2-alpine
+    depends_on:
+      - api
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN first}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
