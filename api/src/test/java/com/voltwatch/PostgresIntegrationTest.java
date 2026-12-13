@@ -68,11 +68,11 @@ class PostgresIntegrationTest {
     void flywayCreatesTheSchemaOnPostgres() {
         Integer applied = jdbc.queryForObject(
                 "select count(*) from flyway_schema_history where success", Integer.class);
-        assertEquals(1, applied);
+        assertEquals(2, applied);
 
         List<String> tables = jdbc.queryForList(
                 "select table_name from information_schema.tables where table_schema = 'public'", String.class);
-        assertTrue(tables.containsAll(List.of("device", "reading", "alert")));
+        assertTrue(tables.containsAll(List.of("device", "reading", "alert", "board_health")));
     }
 
     @Test

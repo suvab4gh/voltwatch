@@ -14,7 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
 /**
- * Checks X-API-KEY on the two endpoints devices and admins write to.
+ * Checks X-API-KEY on the endpoints devices and admins write to.
  * Acknowledge is left open on purpose: the dashboard runs in the browser, and any
  * key put in its JavaScript would be public. v1 has no user login (see README).
  */
@@ -32,7 +32,8 @@ public class ApiKeyFilter extends OncePerRequestFilter {
         // Decoded and without ";params", i.e. the same path Spring uses to pick the controller.
         // The raw URI would let "/api/v1/readings;x=1" reach the controller without a key.
         String path = UrlPathHelper.defaultInstance.getPathWithinApplication(request);
-        boolean protectedPath = path.equals("/api/v1/devices") || path.equals("/api/v1/readings");
+        boolean protectedPath = path.equals("/api/v1/devices") || path.equals("/api/v1/readings")
+                || path.equals("/api/v1/health");
         return !("POST".equals(request.getMethod()) && protectedPath);
     }
 

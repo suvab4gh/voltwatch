@@ -83,7 +83,7 @@ class VoltWatchApiTest {
     @Test
     void pathTricksCannotSkipTheApiKey() throws Exception {
         // Spring's routing ignores ";params", so the key check must ignore them too
-        for (String path : new String[]{"/api/v1/devices;x=1", "/api/v1/readings;jsessionid=1"}) {
+        for (String path : new String[]{"/api/v1/devices;x=1", "/api/v1/readings;jsessionid=1", "/api/v1/health;x=1"}) {
             mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content("{}"))
                     .andExpect(status().isUnauthorized());
         }
@@ -220,5 +220,89 @@ class VoltWatchApiTest {
         long id = registerBattery();
         mvc.perform(get("/api/v1/devices/{id}/readings", id).param("limit", "501"))
                 .andExpect(status().isBadRequest());
+    }
+
+    // ---- board health ----
+
+    private int postHealth(long deviceId, Boolean ina219Ok, Boolean ds18b20Ok, String resetReason, long uptimeS)
+            throws Exception {
+        String body = """
+                {"deviceId":%d,"chipModel":"ESP32-D0WD-V3","chipRevision":3,"mac":"24:6F:28:AA:BB:CC",
+                 "rssi":-58,"uptimeS":%d,"freeHeap":182000,"resetReason":"%s",
+                 "ina219Ok":%s,"ds18b20Ok":%s,"sendFailures":0}
+                """.formatted(deviceId, uptimeS, resetReason, ina219Ok, ds18b20Ok);
+        return mvc.perform(post("/api/v1/health").header("X-API-KEY", KEY)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andReturn().getResponse().getStatus();
+    }
+
+    private long countAlerts(long deviceId, RuleType rule) {
+        return alerts.findAll().stream()
+                .filter(a -> a.getDeviceId() == deviceId && a.getRule() == rule)
+                .count();
+    }
+
+    @Test
+    void healthNeedsTheApiKey() throws Exception {
+        mvc.perform(post("/api/v1/health").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void healthIsStoredAndShownOnTheDevice() throws Exception {
+        long id = registerBattery();
+        assertEquals(204, postHealth(id, true, true, "POWERON", 12));
+        assertEquals(204, postHealth(id, true, true, "POWERON", 22));   // second report updates the same row
+        mvc.perform(get("/api/v1/devices"))
+                .andExpect(jsonPath("$[?(@.id == %d)].health.chipModel".formatted(id)).value("ESP32-D0WD-V3"))
+                .andExpect(jsonPath("$[?(@.id == %d)].health.uptimeS".formatted(id)).value(22))
+                .andExpect(jsonPath("$[?(@.id == %d)].status".formatted(id)).value("OK"));
+    }
+
+    @Test
+    void deviceWithoutHealthReportShowsNull() throws Exception {
+        long id = registerBattery();
+        mvc.perform(get("/api/v1/devices"))
+                .andExpect(jsonPath("$[?(@.id == %d)].health".formatted(id)).value(org.hamcrest.Matchers.contains((Object) null)));
+    }
+
+    @Test
+    void healthForUnknownDeviceIs404() throws Exception {
+        assertEquals(404, postHealth(999_999, true, true, "POWERON", 5));
+    }
+
+    @Test
+    void healthWithBadResetReasonIs400() throws Exception {
+        long id = registerBattery();
+        assertEquals(400, postHealth(id, true, true, "EXPLODED", 5));
+    }
+
+    @Test
+    void failingSensorRaisesOneAlertAndNotFittedRaisesNone() throws Exception {
+        long id = registerBattery();
+        postHealth(id, true, null, "POWERON", 10);          // DS18B20 not fitted: no alert
+        assertEquals(0, countAlerts(id, RuleType.SENSOR_FAULT));
+
+        postHealth(id, false, null, "POWERON", 20);         // INA219 stops answering
+        postHealth(id, false, null, "POWERON", 30);         // same fault again
+        assertEquals(1, countAlerts(id, RuleType.SENSOR_FAULT));
+
+        long alertId = alerts.findAll().stream()
+                .filter(a -> a.getDeviceId() == id && a.getRule() == RuleType.SENSOR_FAULT)
+                .findFirst().orElseThrow().getId();
+        mvc.perform(patch("/api/v1/alerts/{id}/acknowledge", alertId)).andExpect(status().isOk());
+        postHealth(id, false, null, "POWERON", 40);         // still broken, already acknowledged: no new alert
+        assertEquals(1, countAlerts(id, RuleType.SENSOR_FAULT));
+    }
+
+    @Test
+    void brownoutIsRaisedOnlyForANewBoot() throws Exception {
+        long id = registerBattery();
+        postHealth(id, true, true, "BROWNOUT", 3);          // first report after a brownout reset
+        postHealth(id, true, true, "BROWNOUT", 13);         // same boot, uptime grew
+        assertEquals(1, countAlerts(id, RuleType.BROWNOUT));
+
+        postHealth(id, true, true, "POWERON", 2);           // rebooted normally: no alert
+        assertEquals(1, countAlerts(id, RuleType.BROWNOUT));
     }
 }
