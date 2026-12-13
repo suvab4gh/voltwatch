@@ -1,0 +1,37 @@
+# One command runs the whole stack:  docker compose up --build
+# Needs DB_PASSWORD and VOLTWATCH_API_KEY set (in your shell or in a .env file next to this file, see .env.example).
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: voltwatch
+      POSTGRES_USER: voltwatch
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD first}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U voltwatch -d voltwatch"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    # No "ports:" on purpose: the database is only reachable from the api container
+
+  api:
+    build: ./api
+    image: voltwatch-api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      DB_URL: jdbc:postgresql://db:5432/voltwatch
+      DB_USER: voltwatch
+      DB_PASSWORD: ${DB_PASSWORD}
+      # No default on purpose: a forgotten key must stop the start, not fall back to a public one
+      VOLTWATCH_API_KEY: ${VOLTWATCH_API_KEY:?set VOLTWATCH_API_KEY first}
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+volumes:
+  pgdata:
